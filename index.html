@@ -44,7 +44,7 @@ if(await sha1(src)!==SRC)throw new Error('Ce n’est pas la bonne ROM : il faut 
 st.textContent='Patch en cours, patientez…';
 const parts=await Promise.all(ver.files.map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Fichier '+u+' introuvable sur le site.');return r.arrayBuffer()}));
 const out=await patchRom(src,parts,ver.size);if(await sha1(out)!==ver.sha)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
-a.href=URL.createObjectURL(new File([out],ver.nom,{type:'application/x-nintendo-ds-rom'}));a.download=ver.nom;a.hidden=false;st.textContent='C’est prêt !'}
+a.href=URL.createObjectURL(new File([out],ver.nom,{type:'application/octet-stream'}));a.download=ver.nom;a.hidden=false;st.textContent='C’est prêt !'}
 catch(x){st.textContent=x.message}
 e.target.disabled=false;e.target.value='';radios.forEach(r=>r.disabled=false)});
 </script>
