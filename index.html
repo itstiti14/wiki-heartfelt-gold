@@ -24,25 +24,29 @@ details,.row{background:var(--card);border:1px solid var(--line);border-radius:1
 <div class="search"><input id="q" type="search" placeholder="Pokémon, objet, lieu…" aria-label="Rechercher"><button id="clr" type="button" aria-label="Effacer la recherche" hidden>×</button></div><nav id="nav"></nav><div id="out"></div>
 <section id="patch" hidden style="padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px"><h2 style="margin-top:0">Patcher ma ROM</h2>
 <p>Choisissez votre ROM <b>Pokémon HeartGold USA</b> non modifiée (.nds). Tout se passe sur votre appareil.</p>
+<fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px"><legend>Version à obtenir</legend><label style="display:block;padding:6px 0"><input type="radio" name="ver" value="base" checked style="width:auto;padding:0;box-shadow:none"> Version de base (avec une caméra retravaillée, différente de celle du jeu d’origine)</label><label style="display:block;padding:6px 0"><input type="radio" name="ver" value="ds" style="width:auto;padding:0;box-shadow:none"> Version DS (avec la caméra d’origine de HeartGold)</label></fieldset>
 <p><input type="file" id="rom" style="font-size:16px;padding:12px"></p><p id="pst" role="status"></p><p><a id="pdl" hidden style="color:var(--gold);font-weight:700">Télécharger la ROM patchée</a></p></section>
 <script id="pjs">
-async function patchRom(src,parts){
-const b=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),v=new DataView(b.buffer),out=new Uint8Array(SIZE);
+async function patchRom(src,parts,size){
+const b=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),v=new DataView(b.buffer),out=new Uint8Array(size);
 let p=0,w=0;const n=()=>{const x=v.getUint32(p,true);p+=4;return x};
 while(p<b.length){const l=n();out.set(b.subarray(p,p+l),w);p+=l;w+=l;const off=n(),len=n();out.set(src.subarray(off,off+len),w);w+=len}
 return out}
-const SIZE=220235912,SRC='4fcded0e2713dc03929845de631d0932ea2b5a37',OUT='65da1588c68f3349636a3819f44cf5154dfc0914';
+const SRC='4fcded0e2713dc03929845de631d0932ea2b5a37';
+const VERS={base:{files:['patch1.bin','patch2.bin'],size:220235912,sha:'65da1588c68f3349636a3819f44cf5154dfc0914',nom:'Pokemon_Heartfelt_Gold_FR.nds'},
+ds:{files:['ds1.bin','ds2.bin'],size:213895816,sha:'d002ef63e2307a05319db7732b13a75e7ea623ec',nom:'Pokemon_Heartfelt_Gold_DS_FR.nds'}};
 const sha1=async d=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',d))].map(x=>x.toString(16).padStart(2,'0')).join('');
+document.querySelectorAll('input[name=ver]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('pdl').hidden=true;document.getElementById('pst').textContent=''}));
 document.getElementById('rom').addEventListener('change',async e=>{
-const f=e.target.files[0],st=document.getElementById('pst'),a=document.getElementById('pdl');if(!f)return;a.hidden=true;e.target.disabled=true;
+const f=e.target.files[0],st=document.getElementById('pst'),a=document.getElementById('pdl');if(!f)return;const radios=document.querySelectorAll('input[name=ver]'),ver=VERS[document.querySelector('input[name=ver]:checked').value];a.hidden=true;e.target.disabled=true;radios.forEach(r=>r.disabled=true);
 try{st.textContent='Vérification de la ROM…';const src=new Uint8Array(await f.arrayBuffer());
 if(await sha1(src)!==SRC)throw new Error('Ce n’est pas la bonne ROM : il faut HeartGold USA non modifiée.');
 st.textContent='Patch en cours, patientez…';
-const parts=await Promise.all(['patch1.bin','patch2.bin'].map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Fichier '+u+' introuvable sur le site.');return r.arrayBuffer()}));
-const out=await patchRom(src,parts);if(await sha1(out)!==OUT)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
-a.href=URL.createObjectURL(new File([out],'Pokemon_Heartfelt_Gold_FR.nds',{type:'application/x-nintendo-ds-rom'}));a.download='Pokemon_Heartfelt_Gold_FR.nds';a.hidden=false;st.textContent='C’est prêt !'}
+const parts=await Promise.all(ver.files.map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Fichier '+u+' introuvable sur le site.');return r.arrayBuffer()}));
+const out=await patchRom(src,parts,ver.size);if(await sha1(out)!==ver.sha)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
+a.href=URL.createObjectURL(new File([out],ver.nom,{type:'application/x-nintendo-ds-rom'}));a.download=ver.nom;a.hidden=false;st.textContent='C’est prêt !'}
 catch(x){st.textContent=x.message}
-e.target.disabled=false;e.target.value=''});
+e.target.disabled=false;e.target.value='';radios.forEach(r=>r.disabled=false)});
 </script>
 
 </main><script>
