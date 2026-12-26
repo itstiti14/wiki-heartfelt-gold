@@ -14,6 +14,7 @@ details,.row{background:var(--card);border:1px solid var(--line);border-radius:1
 .search{position:relative}.search input{padding-right:64px}input::-webkit-search-cancel-button{display:none}#clr{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:var(--line);color:var(--ink);font:26px/1 sans-serif;cursor:pointer}#clr[hidden]{display:none}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{cursor:pointer;text-align:left;gap:6px;min-width:0;padding:14px 12px}.tile span{display:flex;flex-direction:column;gap:2px}.tile img{width:48px;height:48px;margin:0;flex:none;object-fit:contain}.tile img.it{width:44px;height:44px}nav[hidden]{display:none}
 #zoom{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:30px;padding:6px 14px;cursor:pointer}#zoom[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}details.sous{margin-top:8px}
+.tete{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}.total{margin-left:auto;color:var(--gold);font-size:15px}input.cap{float:right;width:20px;height:20px;padding:0;margin:18px 2px 0 10px;box-shadow:none;accent-color:var(--blue);cursor:pointer}
 </style></head><body><main>
 <h1>Heartfelt Gold</h1><p class="sub">Wiki de fans : Pokédex, lieux, Dresseurs, légendaires et objets</p>
 <p style="text-align:center;margin:0 0 12px"><button id="zoom" type="button" aria-pressed="false">Texte plus grand</button></p>
@@ -36,7 +37,7 @@ if(await sha1(src)!==SRC)throw new Error('Ce n’est pas la bonne ROM : il faut 
 st.textContent='Patch en cours, patientez…';
 const parts=await Promise.all(['patch1.bin','patch2.bin'].map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Fichier '+u+' introuvable sur le site.');return r.arrayBuffer()}));
 const out=await patchRom(src,parts);if(await sha1(out)!==OUT)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
-a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}));a.download='Pokemon_Heartfelt_Gold_FR.nds';a.hidden=false;st.textContent='C’est prêt !'}
+a.href=URL.createObjectURL(new File([out],'Pokemon_Heartfelt_Gold_FR.nds',{type:'application/x-nintendo-ds-rom'}));a.download='Pokemon_Heartfelt_Gold_FR.nds';a.hidden=false;st.textContent='C’est prêt !'}
 catch(x){st.textContent=x.message}
 e.target.disabled=false;e.target.value=''});
 </script>
@@ -131,7 +132,12 @@ const calculer=()=>{const n=norm($('#cp').value.trim()),m=[...M.values()].find(m
 const c=chance(m.x[2],pv,BALLS[$('#cb').value][1],+$('#cs').value);$('#cr').innerHTML=`${pic(m.n)}<b>${(c*100).toLocaleString('fr-FR',{maximumFractionDigits:1})} %</b> par Ball<br><small>Environ ${Math.max(1,Math.round(1/c))} Ball(s) en moyenne · taux de capture : ${m.x[2]}</small>`};
 document.addEventListener('input',e=>{if(['cp','ch','cb','cs'].includes(e.target.id))calculer()});
 let cur='home',max=40;
-const item=(k,x)=>{const c=C[k],i=c[1].indexOf(x);return c[4]?det(c[3](x),k+':'+i):`<div class="row">${c[3](x)}</div>`};
+const capturable=m=>!['Oeuf','Mauvais Oeuf','Forme spéciale'].includes(m.n);
+let pris=new Set();try{pris=new Set(JSON.parse(localStorage.getItem('captures')||'[]'))}catch(e){}
+const compte=()=>`Capturés : ${D.mons.filter(m=>capturable(m)&&pris.has(m.i)).length} / ${D.mons.filter(capturable).length}`;
+const coche=m=>capturable(m)?`<input type="checkbox" class="cap" data-cap="${m.i}" aria-label="Capturé : ${esc(nom(m))}"${pris.has(m.i)?' checked':''}>`:'';
+document.addEventListener('change',e=>{const c=e.target;if(!c.dataset.cap)return;const i=+c.dataset.cap;c.checked?pris.add(i):pris.delete(i);try{localStorage.setItem('captures',JSON.stringify([...pris]))}catch(e){}document.querySelectorAll('.total').forEach(t=>t.textContent=compte())});
+const item=(k,x)=>{const c=C[k],i=c[1].indexOf(x);return c[4]?det((k=='pk'?coche(x):'')+c[3](x),k+':'+i):`<div class="row">${c[3](x)}</div>`};
 function draw(){
 $('#clr').hidden=!$('#q').value;
 const q=norm($('#q').value.trim());
@@ -146,7 +152,7 @@ for(const[t,ks]of[['Exploration',['pk','li','tr','ch','pnj']],['Objets',['ob','c
 h+='<h2>Carte</h2><div class="grid"><button class="tile" data-k="carte"><span>Carte</span><b>→</b></button></div>';
 h+='<h2>Outils</h2><div class="grid"><button class="tile" data-k="calc"><span>Calculateur de capture</span>'+ico('Hyper Ball')+'</button></div>';
 h+='<h2>ROM</h2><div class="grid"><button class="tile" data-k="patch"><span>Patcher ma ROM</span><b>→</b></button></div>'}
-else{const ks=cur=='home'||cur=='carte'||cur=='calc'?['li','pk','tr','pnj','ob','ct','bq','df','mega']:[cur];for(const k of ks){const c=C[k],r=c[1].filter(x=>!q||norm(c[2](x)).includes(q));if(!r.length)continue;h+=`<h2>${c[0]} (${r.length})</h2>`+r.slice(0,max).map(x=>item(k,x)).join('');if(r.length>max)h+='<button class="more">Afficher plus</button>'}h=h||'<p>Aucun résultat. Essayez un autre nom.</p>'}
+else{const ks=cur=='home'||cur=='carte'||cur=='calc'?['li','pk','tr','pnj','ob','ct','bq','df','mega']:[cur];for(const k of ks){const c=C[k],r=c[1].filter(x=>!q||norm(c[2](x)).includes(q));if(!r.length)continue;h+=(k=='pk'?`<h2 class="tete"><span>${c[0]} (${r.length})</span><span class="total">${compte()}</span></h2>`:`<h2>${c[0]} (${r.length})</h2>`)+r.slice(0,max).map(x=>item(k,x)).join('');if(r.length>max)h+='<button class="more">Afficher plus</button>'}h=h||'<p>Aucun résultat. Essayez un autre nom.</p>'}
 $('#out').innerHTML=h}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){cur=b.dataset.k;max=40;draw()}if(e.target.matches('.more')){max+=60;draw()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.f){const[k,i]=d.dataset.f.split(':');d.lastElementChild.innerHTML=C[k][4](C[k][1][i])}},true);
