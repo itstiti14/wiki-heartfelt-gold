@@ -36,7 +36,7 @@ if(await sha1(src)!==SRC)throw new Error('Ce n’est pas la bonne ROM : il faut 
 st.textContent='Patch en cours, patientez…';
 const parts=await Promise.all(['patch1.bin','patch2.bin'].map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Fichier '+u+' introuvable sur le site.');return r.arrayBuffer()}));
 const out=await patchRom(src,parts);if(await sha1(out)!==OUT)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
-a.href=URL.createObjectURL(new Blob([out]));a.download='Pokemon_Heartfelt_Gold_FR.nds';a.hidden=false;st.textContent='C’est prêt !'}
+a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}));a.download='Pokemon_Heartfelt_Gold_FR.nds';a.hidden=false;st.textContent='C’est prêt !'}
 catch(x){st.textContent=x.message}
 e.target.disabled=false;e.target.value=''});
 </script>
