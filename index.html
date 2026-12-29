@@ -18,13 +18,14 @@ details,.row{background:var(--card);border:1px solid var(--line);border-radius:1
 .ty{display:inline-block;margin:2px 4px 2px 0;padding:1px 9px;border-radius:6px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000a}
 .rc{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.rc .sp{margin:0;width:48px;height:48px}.rc b{margin-left:auto;color:var(--gold);white-space:nowrap}.meth{font-weight:700;color:var(--blue);margin-bottom:2px}.row .rc{border:0;padding:0}
 .mini{display:flex;gap:8px;align-items:flex-start}.mc{flex:1;min-width:0;overflow-x:auto;border-radius:8px;cursor:zoom-in}.mini ul{width:34%;margin:0;padding-left:14px;font-size:13px;max-height:180px;overflow:auto}.mini.grand{flex-direction:column}.mini.grand .mc{width:100%;cursor:zoom-out}.mini.grand .mc svg{width:900px!important}.mini.grand ul{width:100%}
+#patch{display:block}#patch p{margin:12px 0;text-align:left}#patch #rom{display:block;width:100%;box-sizing:border-box}#patch #pdl{display:block;text-align:center;padding:14px;border:2px solid var(--gold);border-radius:12px}#patch #pdl[hidden]{display:none}
 </style></head><body><main>
 <h1>Heartfelt Gold</h1><p class="sub">Wiki de fans : Pokédex, lieux, Dresseurs, légendaires et objets</p>
 <p style="text-align:center;margin:0 0 12px"><button id="zoom" type="button" aria-pressed="false">Texte plus grand</button></p>
 <div class="search"><input id="q" type="search" placeholder="Pokémon, objet, lieu…" aria-label="Rechercher"><button id="clr" type="button" aria-label="Effacer la recherche" hidden>×</button></div><nav id="nav"></nav><div id="out"></div>
 <section id="patch" hidden style="padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px"><h2 style="margin-top:0">Patcher ma ROM</h2>
 <p>Choisissez votre ROM <b>Pokémon HeartGold USA</b> non modifiée (.nds). Tout se passe sur votre appareil.</p>
-<fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px"><legend>Version à obtenir</legend><label style="display:block;padding:6px 0"><input type="radio" name="ver" value="base" checked style="width:auto;padding:0;box-shadow:none"> Version de base (avec une caméra retravaillée, différente de celle du jeu d’origine)</label><label style="display:block;padding:6px 0"><input type="radio" name="ver" value="ds" style="width:auto;padding:0;box-shadow:none"> Version DS (avec la caméra d’origine de HeartGold)</label></fieldset>
+
 <p><input type="file" id="rom" style="font-size:16px;padding:12px"></p><p id="pst" role="status"></p><p><a id="pdl" hidden style="color:var(--gold);font-weight:700">Télécharger la ROM patchée</a></p></section>
 <script id="pjs">
 async function patchRom(src,parts,size){
@@ -33,12 +34,10 @@ let p=0,w=0;const n=()=>{const x=v.getUint32(p,true);p+=4;return x};
 while(p<b.length){const l=n();out.set(b.subarray(p,p+l),w);p+=l;w+=l;const off=n(),len=n();out.set(src.subarray(off,off+len),w);w+=len}
 return out}
 const SRC='4fcded0e2713dc03929845de631d0932ea2b5a37';
-const VERS={base:{files:['patch1.bin?v=18','patch2.bin?v=18'],size:220246360,sha:'e68c9edc091fd9952cb739bead54febf10deccd0',nom:'Pokemon_Heartfelt_Gold_FR.nds'},
-ds:{files:['ds1.bin?v=18','ds2.bin?v=18'],size:213906264,sha:'26c1b644f6d0bf9706975fe6ac3a043e02b12104',nom:'Pokemon_Heartfelt_Gold_DS_FR.nds'}};
+const VER={files:['ds1.bin?v=023','ds2.bin?v=023','ds3.bin?v=023'],size:247768528,sha:'e0ab3b65e1f347fd7e905da2e0fa51304987180b',nom:'Pokemon_Heartfelt_Gold_FR.nds'};
 const sha1=async d=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',d))].map(x=>x.toString(16).padStart(2,'0')).join('');
-document.querySelectorAll('input[name=ver]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('pdl').hidden=true;document.getElementById('pst').textContent=''}));
 document.getElementById('rom').addEventListener('change',async e=>{
-const f=e.target.files[0],st=document.getElementById('pst'),a=document.getElementById('pdl');if(!f)return;const radios=document.querySelectorAll('input[name=ver]'),ver=VERS[document.querySelector('input[name=ver]:checked').value];a.hidden=true;e.target.disabled=true;radios.forEach(r=>r.disabled=true);
+const f=e.target.files[0],st=document.getElementById('pst'),a=document.getElementById('pdl');if(!f)return;const ver=VER;a.hidden=true;e.target.disabled=true;
 try{st.textContent='Vérification de la ROM…';const src=new Uint8Array(await f.arrayBuffer());
 if(await sha1(src)!==SRC)throw new Error('Ce n’est pas la bonne ROM : il faut HeartGold USA non modifiée.');
 st.textContent='Patch en cours, patientez…';
@@ -46,7 +45,7 @@ const parts=await Promise.all(ver.files.map(async u=>{const r=await fetch(u);if(
 const out=await patchRom(src,parts,ver.size);if(await sha1(out)!==ver.sha)throw new Error('Le résultat est incorrect : réenvoyez les fichiers du patch.');
 a.href=URL.createObjectURL(new File([out],ver.nom,{type:'application/octet-stream'}));a.download=ver.nom;a.hidden=false;st.textContent='C’est prêt !'}
 catch(x){st.textContent=x.message}
-e.target.disabled=false;e.target.value='';radios.forEach(r=>r.disabled=false)});
+e.target.disabled=false;e.target.value=''});
 </script>
 
 </main><script>
